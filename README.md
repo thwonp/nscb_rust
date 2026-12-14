@@ -72,6 +72,7 @@ target/release/nscb --help
 - `-t, --type <nsp|xci>`: target type for convert/merge output mode
 - `--level <1-22>`: compression level (default: `12`)
 - `--threads <1-?>`: number of threads when compressing (default: `4`)
+- `--block`: write block-compressed NSZ/XCZ (1 MiB blocks, same layout as `nsz --block`). Emulators can load block files without decompressing them first; solid (the default) is slightly smaller.
 - `-n, --nodelta`: exclude delta NCAs during merge
 - `--temp-dir <dir>`: store large temporary working files in this directory instead of the OS default temp directory
 

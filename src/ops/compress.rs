@@ -31,15 +31,25 @@ struct PackedSecureEntry {
 }
 
 /// Compress NSP to NSZ or XCI to XCZ.
-pub fn compress(input_path: &str, output_path: &str, level: i32, threads: u32, ks: &KeyStore) -> Result<()> {
-    compress_with_temp_dir(input_path, output_path, level, threads, ks, None)
+pub fn compress(
+    input_path: &str,
+    output_path: &str,
+    level: i32,
+    threads: u32,
+    ks: &KeyStore,
+) -> Result<()> {
+    compress_with_temp_dir(input_path, output_path, level, threads, None, ks, None)
 }
 
+/// `block_size_exponent`: `None` writes solid NCZ (one zstd stream per NCA);
+/// `Some(e)` writes block NCZ with 2^e-byte blocks, which emulators can read
+/// without decompressing the whole file.
 pub fn compress_with_temp_dir(
     input_path: &str,
     output_path: &str,
     level: i32,
     threads: u32,
+    block_size_exponent: Option<u8>,
     ks: &KeyStore,
     temp_dir: Option<&Path>,
 ) -> Result<()> {
@@ -50,8 +60,24 @@ pub fn compress_with_temp_dir(
         .to_lowercase();
 
     match ext.as_str() {
-        "nsp" => compress_nsp(input_path, output_path, level, threads, ks, temp_dir),
-        "xci" => compress_xci(input_path, output_path, level, threads, ks, temp_dir),
+        "nsp" => compress_nsp(
+            input_path,
+            output_path,
+            level,
+            threads,
+            block_size_exponent,
+            ks,
+            temp_dir,
+        ),
+        "xci" => compress_xci(
+            input_path,
+            output_path,
+            level,
+            threads,
+            block_size_exponent,
+            ks,
+            temp_dir,
+        ),
         _ => Err(NscbError::UnsupportedFormat(format!(
             "Cannot compress {} files",
             ext
@@ -64,6 +90,7 @@ fn compress_nsp(
     output_path: &str,
     level: i32,
     threads: u32,
+    block_size_exponent: Option<u8>,
     ks: &KeyStore,
     temp_dir: Option<&Path>,
 ) -> Result<()> {
@@ -131,6 +158,7 @@ fn compress_nsp(
                 &sections,
                 level,
                 threads,
+                block_size_exponent,
                 Some(&compress_pb),
             )?;
             compressed_files.push((ncz_name, tmp));
@@ -176,6 +204,7 @@ fn compress_xci(
     output_path: &str,
     level: i32,
     threads: u32,
+    block_size_exponent: Option<u8>,
     ks: &KeyStore,
     temp_dir: Option<&Path>,
 ) -> Result<()> {
@@ -264,6 +293,7 @@ fn compress_xci(
                 &sections,
                 level,
                 threads,
+                block_size_exponent,
                 Some(&compress_pb),
             )?;
             let size = tmp.as_file().metadata()?.len();

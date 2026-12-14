@@ -736,6 +736,7 @@ fn check_ncz_blocks<R: Read + Seek>(
     let mut scratch = [0; 16384];
 
     while table_pos < blocks.data_start {
+        let index = (table_pos - blocks.table_start) / BLOCK_SIZE_RECORD_LEN;
         let compressed_size = blocks.compressed_size_at(reader, table_pos)?;
         table_pos = table_pos.checked_add(BLOCK_SIZE_RECORD_LEN)?;
         reader.seek(SeekFrom::Start(data_pos)).ok()?;
@@ -770,7 +771,12 @@ fn check_ncz_blocks<R: Read + Seek>(
                 position = end;
             }
         };
-        if compressed_size == blocks.block_size {
+        if crate::formats::ncz::block_is_stored_raw(
+            compressed_size,
+            index,
+            blocks.block_size,
+            blocks.decompressed_size,
+        ) {
             let mut raw = limited;
             collect(&mut raw)?;
             if raw.limit() != 0 {

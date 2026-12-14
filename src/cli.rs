@@ -135,6 +135,11 @@ pub struct Args {
     #[arg(long = "threads", default_value = "4")]
     pub threads: u32,
 
+    /// Compress to block NCZ (1 MiB blocks) instead of one solid stream.
+    /// Block files can be read by emulators without decompressing first.
+    #[arg(long = "block")]
+    pub block: bool,
+
     /// I/O buffer size in bytes
     #[arg(long = "buffer", short = 'b')]
     pub buffer: Option<usize>,
@@ -314,11 +319,13 @@ pub fn dispatch(args: Args) -> Result<()> {
         let ks = get_key_store(&mut key_store, args.keys.as_deref())?;
         let output = make_output_path(path, &args.ofolder, &compress_ext(path));
         crate::util::io::ensure_output_is_not_input(Path::new(&output), &[path])?;
+        let block_size_exponent = args.block.then_some(20);
         return crate::ops::compress::compress_with_temp_dir(
             path,
             &output,
             args.level,
             args.threads,
+            block_size_exponent,
             ks,
             temp_dir.as_deref(),
         );
